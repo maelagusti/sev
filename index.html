@@ -116,6 +116,13 @@
     }
     .btn:hover { background: var(--jaune); color: var(--noir); }
     .btn.hidden { opacity: 0; pointer-events: none; }
+    .btn.btn-jaune { background: var(--jaune); color: var(--noir); }
+    .btn.btn-jaune:hover { background: var(--violet); color: var(--blanc); }
+    .btn.btn-jaune.pulse::before { animation-name: halo-jaune; }
+    .btn.btn-contour { background: var(--blanc); color: var(--violet); box-shadow: inset 0 0 0 2px var(--violet); }
+    .btn.btn-contour:hover { background: var(--violet); color: var(--blanc); }
+    .boutons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .btn.hidden.retire { display: none; }
     .btn.pulse::before {
       content: ''; position: absolute; inset: 0; border-radius: inherit;
       box-shadow: 0 0 0 0 rgba(128, 64, 146, .55);
@@ -130,6 +137,11 @@
       70% { transform: scale(1.06) rotate(3deg); }
       78% { transform: scale(1.06) rotate(-2deg); }
       86% { transform: scale(1) rotate(0); }
+    }
+    @keyframes halo-jaune {
+      0%   { box-shadow: 0 0 0 0 rgba(245, 195, 51, .7); }
+      70%  { box-shadow: 0 0 0 18px rgba(245, 195, 51, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 195, 51, 0); }
     }
     @keyframes halo {
       0%   { box-shadow: 0 0 0 0 rgba(128, 64, 146, .55); }
@@ -246,6 +258,7 @@
   <!-- 2. Transition vers la vidéo (automatique) -->
   <section class="screen" id="s-trans1">
     <h2 class="titre tapee" id="t1"></h2>
+    <button class="btn btn-jaune pulse hidden" id="btn-regarder">Clique pour la regarder</button>
   </section>
 
   <!-- 3. Vidéo -->
@@ -254,7 +267,10 @@
       <video id="video" src="FINAL_SEV.mp4" playsinline preload="auto"></video>
       <button class="play-overlay" id="play-overlay" aria-label="Lancer la vidéo">▶</button>
     </div>
-    <button class="btn pulse hidden" id="btn-apres-video">Suivant</button>
+    <div class="boutons">
+      <button class="btn btn-contour hidden" id="btn-revoir">↺ Revoir</button>
+      <button class="btn pulse hidden" id="btn-apres-video">Suivant</button>
+    </div>
   </section>
 
   <!-- 4. Transition vers l'affiche (automatique) -->
@@ -308,7 +324,7 @@
     }
 
     // Texte qui s'écrit lettre par lettre
-    async function ecrire(el, segments, vitesse = 42) {
+    async function ecrire(el, segments, pauseFin = 1400, vitesse = 42) {
       el.innerHTML = '';
       el.classList.add('ecrit');
       for (const seg of segments) {
@@ -323,7 +339,7 @@
         }
         await wait(250);
       }
-      await wait(1400);
+      await wait(pauseFin);
       el.classList.remove('ecrit');
     }
 
@@ -331,13 +347,19 @@
     const video = document.getElementById('video');
     const overlay = document.getElementById('play-overlay');
     const btnApresVideo = document.getElementById('btn-apres-video');
-    const montrerSuivant = () => btnApresVideo.classList.remove('hidden');
+    const btnRevoir = document.getElementById('btn-revoir');
+    const btnRegarder = document.getElementById('btn-regarder');
 
-    // Débloque la lecture avec le son (nécessaire sur iPhone) pendant le clic
-    function debloquerVideo() {
-      const p = video.play();
-      if (p) p.then(() => { video.pause(); video.currentTime = 0; }).catch(() => {});
-    }
+    // À la fin : "Revoir" + "Suivant"
+    const finVideo = () => {
+      btnApresVideo.classList.remove('hidden');
+      btnRevoir.classList.remove('hidden');
+    };
+
+    btnRevoir.addEventListener('click', () => {
+      btnRevoir.classList.add('hidden');
+      lancerVideo();
+    });
 
     function lancerVideo() {
       video.currentTime = 0;
@@ -350,18 +372,21 @@
       overlay.classList.remove('visible');
       video.play();
     });
-    video.addEventListener('ended', montrerSuivant);
-    video.addEventListener('error', montrerSuivant);
+    video.addEventListener('ended', finVideo);
+    video.addEventListener('error', () => btnApresVideo.classList.remove('hidden'));
 
     // ---------- Parcours ----------
     document.getElementById('btn-decouvrir').addEventListener('click', async () => {
-      debloquerVideo();
       show('s-trans1');
       await wait(500);
       await ecrire(document.getElementById('t1'), [
         { texte: "Quoi de mieux qu'une vidéo", cls: 'violet' },
         { texte: 'pour te présenter ton identité visuelle\u00a0?', cls: 'noir' }
-      ]);
+      ], 400);
+      btnRegarder.classList.remove('hidden');
+    });
+
+    btnRegarder.addEventListener('click', () => {
       show('s-video');
       lancerVideo();
     });
@@ -372,7 +397,7 @@
       await wait(500);
       await ecrire(document.getElementById('t2'), [
         { texte: "En digital, c'est bien.", cls: 'noir' },
-        { texte: "En physique, c'est mieux.", cls: 'violet surligne' }
+        { texte: "En physique, c'est mieux.", cls: 'violet' }
       ]);
       show('s-affiche');
     });
